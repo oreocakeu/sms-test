@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FSMS</title>
+<style>
+/*
+  LEARNING NOTE — CSS STRUCTURE
+  We use CSS variables (--name) so colors are defined once
+  and reused everywhere. Change --accent to change the whole app color.
+*/
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0e0f11;
+  --surface:  #16181c;
+  --border:   #2a2d35;
+  --accent:   #00e5a0;
+  --text:     #e8eaf0;
+  --muted:    #6b7080;
+  --ok:       #00e5a0;
+  --err:      #ff5f5f;
+  --warn:     #f5a623;
+  --radius:   10px;
+  --mono:     'Courier New', monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  padding: 1.5rem 1rem 5rem;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ── Typography ── */
+.wordmark {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+h1 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.tagline {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.card-head {
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-head span {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.card-body { padding: 1rem; display: flex; flex-direction: column; gap: .9rem; }
+
+/* ── Form elements ── */
+label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+input, textarea, select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 14px;
+  padding: .6rem .8rem;
+  outline: none;
+  transition: border-color .15s;
+  -webkit-appearance: none;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); }
+textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+
+.row { display: flex; gap: 8px; }
+.row select { flex: 0 0 120px; }
+
+.char-row {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  margin-top: -4px;
+}
+
+/* ── Buttons ── */
+.btn-primary {
+  width: 100%;
+  padding: .75rem;
+  background: var(--accent);
+  color: #0a1a14;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-primary:active { opacity: .8; }
+.btn-primary:disabled { opacity: .3; cursor: not-allowed; }
+
+.btn-ghost {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+}
+.btn-ghost:active { border-color: var(--accent); color: var(--accent); }
+
+/* ── Status box ── */
+.status {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: .6rem .8rem;
+  border-radius: 7px;
+  display: none;
+}
+.status.show { display: block; }
+.status.ok  { background: rgba(0,229,160,.08); color: var(--ok);  border: 1px solid rgba(0,229,160,.2); }
+.status.err { background: rgba(255,95,95,.08); color: var(--err); border: 1px solid rgba(255,95,95,.2); }
+.status.loading { background: rgba(255,255,255,.04); color: var(--muted); border: 1px solid var(--border); }
+
+/* ── Provider pill ── */
+.pill {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(0,229,160,.08);
+  color: var(--accent);
+  border: 1px solid rgba(0,229,160,.2);
+  cursor: pointer;
+}
+
+/* ── Log ── */
+.log-item {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+.log-item:last-child { border-bottom: none; }
+.log-ok  { color: var(--ok); }
+.log-err { color: var(--err); }
+.log-empty { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* ── Modal ── */
+.modal-bg {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.75);
+  z-index: 99;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+}
+.modal-bg.show { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 14px;
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 480px;
+}
+.modal h2 { font-size: 15px; margin-bottom: 4px; }
+.modal p  { font-size: 12px; color: var(--muted); margin-bottom: 1rem; line-height: 1.6; }
+.ptabs { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.ptab {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ptab.active { background: rgba(0,229,160,.1); color: var(--accent); border-color: var(--accent); }
+.pinfo { font-size: 12px; color: var(--muted); margin-bottom: 1rem; line-height: 1.7; }
+.pinfo a { color: var(--accent); }
+
+/* ── Install banner ── */
+.install-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: .75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.install-bar span { color: var(--muted); font-size: 12px; flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     HEADER
+     LEARNING NOTE: This is just static HTML.
+     No framework needed for simple layouts.
+═══════════════════════════════════════════════ -->
+<p class="wordmark">FSMS</p>
+<h1>Personal SMS</h1>
+<p class="tagline">Send texts from your phone · no server needed</p>
+
+<!-- ═══════════════════════════════════════════════
+     COMPOSE CARD
+═══════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card-head">
+    <span>New message</span>
+    <button class="pill" id="providerPill" onclick="openModal()">⚙ TextBelt</button>
+  </div>
+  <div class="card-body">
+
+    <!-- To field -->
+    <div>
+      <label for="phone">To</label>
+      <div class="row">
+        <select id="countryCode">
+          <option value="+63">🇵🇭 +63</option>
+          <option value="+1">🇺🇸 +1</option>
+          <option value="+44">🇬🇧 +44</option>
+          <option value="+61">🇦🇺 +61</option>
+          <option value="+65">🇸🇬 +65</option>
+          <option value="+60">🇲🇾 +60</option>
+          <option value="+62">🇮🇩 +62</option>
+          <option value="+66">🇹🇭 +66</option>
+        </select>
+        <input type="tel" id="phone" placeholder="9171234567" inputmode="numeric">
+      </div>
+    </div>
+
+    <!-- Message field -->
+    <div>
+      <label for="msg">Message</label>
+      <textarea id="msg" placeholder="Type your message…" maxlength="640" oninput="countChars()"></textarea>
+      <p class="char-row" id="charCount">0 / 160</p>
+    </div>
+
+    <!-- Status -->
+    <div id="statusBox" class="status"></div>
+
+    <!-- Send -->
+    <button class="btn-primary" id="sendBtn" onclick="sendSMS()">SEND MESSAGE</button>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SEND LOG CARD
+═══════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card-head">
+    <span>Send log</span>
+    <button class="btn-ghost" onclick="clearLog()">clear</button>
+  </div>
+  <div class="card-body" id="logBody">
+    <p class="log-empty">No messages sent yet.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PROVIDER MODAL
+     LEARNING NOTE: A modal is a popup panel.
+     We show/hide it by toggling the CSS class "show".
+═══════════════════════════════════════════════ -->
+<div class="modal-bg" id="modalBg" onclick="closeBg(event)">
+  <div class="modal">
+    <h2>SMS Provider</h2>
+    <p>TextBelt free = 1 SMS/day, no signup. Add a key for more.</p>
+
+    <div class="ptabs">
+      <button class="ptab active" onclick="selProvider('textbelt',this)">TextBelt</button>
+      <button class="ptab" onclick="selProvider('semaphore',this)">Semaphore</button>
+      <button class="ptab" onclick="selProvider('twilio',this)">Twilio</button>
+    </div>
+
+    <div class="pinfo" id="pinfo"></div>
+
+    <!-- Semaphore key -->
+    <div id="semKey" style="display:none;margin-bottom:1rem">
+      <label>Semaphore API Key</label>
+      <input type="password" id="semApiKey" placeholder="paste your key">
+    </div>
+
+    <!-- Twilio fields -->
+    <div id="twilFields" style="display:none;margin-bottom:1rem;display:none;flex-direction:column;gap:8px">
+      <div><label>Account SID</label><input type="text" id="twSid" placeholder="ACxxxxxxx"></div>
+      <div><label>Auth Token</label><input type="password" id="twToken" placeholder="auth token"></div>
+      <div><label>From Number</label><input type="text" id="twFrom" placeholder="+12015551234"></div>
+    </div>
+
+    <button class="btn-primary" style="margin-bottom:8px" onclick="saveProvider()">Save</button>
+    <button class="btn-ghost" style="width:100%;padding:.6rem" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     JAVASCRIPT — THE BRAIN OF THE APP
+     LEARNING NOTE:
+     Everything below is vanilla JS (no libraries).
+     Read top to bottom — each section has a comment.
+═══════════════════════════════════════════════ -->
+<script>
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+// localStorage keeps data even when you close the browser.
+// Think of it as a tiny personal database stored on your phone.
+let provider  = localStorage.getItem('provider')  || 'textbelt';
+let semKey    = localStorage.getItem('semKey')    || '';
+let twSid     = localStorage.getItem('twSid')     || '';
+let twToken   = localStorage.getItem('twToken')   || '';
+let twFrom    = localStorage.getItem('twFrom')    || '';
+let log       = JSON.parse(localStorage.getItem('log') || '[]');
+
+// ── PROVIDER DESCRIPTIONS ──────────────────────────────────────────────────
+const providerInfo = {
+  textbelt:  `<b style="color:#e8eaf0">TextBelt free</b> — 1 SMS/day, no key needed. Send to any number worldwide.<br>Want more? <a href="https://textbelt.com" target="_blank">Buy credits at textbelt.com</a>.`,
+  semaphore: `<b style="color:#e8eaf0">Semaphore</b> — Best for PH numbers (+63). Free trial credits.<br><a href="https://semaphore.co" target="_blank">Sign up at semaphore.co</a> then paste your API key.`,
+  twilio:    `<b style="color:#e8eaf0">Twilio</b> — Global SMS. Free trial with ~$15 credit.<br><a href="https://twilio.com" target="_blank">Sign up at twilio.com</a> — need SID, token, and a from-number.`
+};
+
+// ── CHAR COUNTER ───────────────────────────────────────────────────────────
+// Runs every time the user types in the message box.
+function countChars() {
+  const len = document.getElementById('msg').value.length;
+  const sms = Math.ceil(len / 160) || 1;
+  const el  = document.getElementById('charCount');
+  el.textContent = len + ' / 160' + (len > 160 ? ' · ' + sms + ' parts' : '');
+  el.style.color = len > 320 ? 'var(--err)' : len > 160 ? 'var(--warn)' : 'var(--muted)';
+}
+
+// ── STATUS DISPLAY ─────────────────────────────────────────────────────────
+// type: 'ok' | 'err' | 'loading'
+function showStatus(type, msg) {
+  const el = document.getElementById('statusBox');
+  el.className = 'status show ' + type;
+  el.textContent = msg;
+}
+function hideStatus() {
+  document.getElementById('statusBox').className = 'status';
+}
+
+// ── LOG ────────────────────────────────────────────────────────────────────
+function addLog(to, ok, msg) {
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  log.unshift({ to, ok, msg, time });
+  if (log.length > 30) log.pop();
+  localStorage.setItem('log', JSON.stringify(log));
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('logBody');
+  if (!log.length) {
+    el.innerHTML = '<p class="log-empty">No messages sent yet.</p>';
+    return;
+  }
+  el.innerHTML = log.map(e => `
+    <div class="log-item">
+      <span class="${e.ok ? 'log-ok' : 'log-err'}">${e.ok ? '✓' : '✗'}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.to}</span>
+      <span style="color:var(--muted);font-size:10px">${e.time}</span>
+    </div>`).join('');
+}
+
+function clearLog() {
+  log = [];
+  localStorage.setItem('log', '[]');
+  renderLog();
+}
+
+// ── SEND SMS ───────────────────────────────────────────────────────────────
+// This is the main function. It:
+// 1. Validates the inputs
+// 2. Picks the right API based on provider
+// 3. Sends a fetch() POST request to the API
+// 4. Shows success or error
+async function sendSMS() {
+  const code = document.getElementById('countryCode').value;
+  const num  = document.getElementById('phone').value.trim().replace(/\D/g,'');
+  const msg  = document.getElementById('msg').value.trim();
+
+  // Validation
+  if (!num) { showStatus('err', '✗ Enter a phone number.'); return; }
+  if (!msg) { showStatus('err', '✗ Message is empty.');    return; }
+
+  const to  = code + num;
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  showStatus('loading', '⋯ Sending to ' + to + '…');
+
+  try {
+    let ok = false, errMsg = 'Request failed.';
+
+    // ── TextBelt ──────────────────────────────────────────────────────────
+    // LEARNING NOTE: fetch() makes an HTTP request to an API.
+    // We POST form data (like submitting an HTML form, but in JS).
+    if (provider === 'textbelt') {
+      const res  = await fetch('https://textbelt.com/text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ phone: to, message: msg, key: 'textbelt' })
+      });
+      const data = await res.json();
+      ok     = data.success;
+      errMsg = data.error || 'TextBelt rejected the request.';
+
+    // ── Semaphore ─────────────────────────────────────────────────────────
+    } else if (provider === 'semaphore') {
+      if (!semKey) { showStatus('err','✗ Add Semaphore API key in ⚙ Provider.'); btn.disabled=false; return; }
+      const res  = await fetch('https://api.semaphore.co/api/v4/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apikey: semKey, number: to, message: msg, sendername: 'FSMS' })
+      });
+      const data = await res.json();
+      ok     = Array.isArray(data) && data.length > 0;
+      errMsg = data.message || 'Semaphore error.';
+
+    // ── Twilio ────────────────────────────────────────────────────────────
+    } else if (provider === 'twilio') {
+      if (!twSid || !twToken || !twFrom) {
+        showStatus('err','✗ Fill Twilio credentials in ⚙ Provider.'); btn.disabled=false; return;
+      }
+      // Twilio uses Basic Auth: base64(SID:Token)
+      const auth = btoa(twSid + ':' + twToken);
+      const res  = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twSid}/Messages.json`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Basic ' + auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ To: to, From: twFrom, Body: msg })
+      });
+      const data = await res.json();
+      ok     = !!data.sid;
+      errMsg = data.message || 'Twilio error.';
+    }
+
+    // ── Result ──────────────────────────────────────────────────────────
+    if (ok) {
+      showStatus('ok', '✓ Sent to ' + to);
+      addLog(to, true, msg);
+      document.getElementById('msg').value = '';
+      countChars();
+    } else {
+      showStatus('err', '✗ ' + errMsg);
+      addLog(to, false, msg);
+    }
+
+  } catch (e) {
+    // Network error (offline, CORS, etc.)
+    showStatus('err', '✗ Network error: ' + e.message);
+    addLog(to, false, msg);
+  }
+
+  btn.disabled = false;
+}
+
+// ── PROVIDER MODAL ─────────────────────────────────────────────────────────
+let currentProvider = provider;
+
+function openModal() {
+  // Load saved values into inputs
+  document.getElementById('semApiKey').value = semKey;
+  document.getElementById('twSid').value     = twSid;
+  document.getElementById('twToken').value   = twToken;
+  document.getElementById('twFrom').value    = twFrom;
+  // Set active tab
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
+  const idx = ['textbelt','semaphore','twilio'].indexOf(provider);
+  document.querySelectorAll('.ptab')[idx].classList.add('active');
+  updateProviderUI(provider);
+  document.getElementById('modalBg').classList.add('show');
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+function closeBg(e)   { if (e.target.id === 'modalBg') closeModal(); }
+
+function selProvider(p, btn) {
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentProvider = p;
+  updateProviderUI(p);
+}
+
+function updateProviderUI(p) {
+  document.getElementById('pinfo').innerHTML     = providerInfo[p];
+  document.getElementById('semKey').style.display    = p === 'semaphore' ? 'block' : 'none';
+  document.getElementById('twilFields').style.display = p === 'twilio'    ? 'flex'  : 'none';
+}
+
+function saveProvider() {
+  provider = currentProvider;
+  semKey   = document.getElementById('semApiKey').value.trim();
+  twSid    = document.getElementById('twSid').value.trim();
+  twToken  = document.getElementById('twToken').value.trim();
+  twFrom   = document.getElementById('twFrom').value.trim();
+
+  // Save to localStorage so it persists
+  localStorage.setItem('provider', provider);
+  localStorage.setItem('semKey',   semKey);
+  localStorage.setItem('twSid',    twSid);
+  localStorage.setItem('twToken',  twToken);
+  localStorage.setItem('twFrom',   twFrom);
+
+  const names = { textbelt:'TextBelt', semaphore:'Semaphore', twilio:'Twilio' };
+  document.getElementById('providerPill').textContent = '⚙ ' + names[provider];
+  closeModal();
+  showStatus('ok', '✓ Provider saved: ' + names[provider]);
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+renderLog();
+updateProviderUI(provider);
+const names = { textbelt:'TextBelt', semaphore:'Semaphore', twilio:'Twilio' };
+document.getElementById('providerPill').textContent = '⚙ ' + names[provider];
+
+</script>
+</body>
+</html>
